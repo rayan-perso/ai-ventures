@@ -1,0 +1,5 @@
+# Leads CSVs contain personal business data — do not commit by default.
+# To share test data, run: git add -f leads/*.csv
+*.csv
+# Sample posts are OK to commit (AI-generated content, no PII)
+!samples/
