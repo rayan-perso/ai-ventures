@@ -12,9 +12,16 @@ load_dotenv(_env_path)
 
 
 class Config:
-    # ── LLM ───────────────────────────────────────────────────────────────
+    # ── Ollama (local LLM — default) ──────────────────────────────────────
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.2")
+    OLLAMA_API_KEY: str = os.getenv("OLLAMA_API_KEY", "ollama")  # Required by openai client, value ignored
+
+    # ── OpenAI (optional cloud fallback) ──────────────────────────────────
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+    # ── Anthropic (optional cloud fallback) ───────────────────────────────
     ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
     ANTHROPIC_MODEL: str = os.getenv("ANTHROPIC_MODEL", "claude-haiku-20240307")
 
@@ -39,6 +46,11 @@ class Config:
 
     @classmethod
     def active_provider(cls) -> str:
+        """Priority: Ollama (local) → OpenAI → Anthropic."""
+        # Ollama is the default; enabled unless explicitly disabled
+        use_ollama = os.getenv("USE_OLLAMA", "true").lower() not in ("false", "0", "no")
+        if use_ollama:
+            return "ollama"
         if cls.OPENAI_API_KEY:
             return "openai"
         if cls.ANTHROPIC_API_KEY:
@@ -47,13 +59,17 @@ class Config:
 
     @classmethod
     def validate(cls) -> None:
-        if cls.active_provider() == "none":
+        provider = cls.active_provider()
+        if provider == "none":
             print(
-                "[ERROR] No LLM API key found.\n"
-                "Set OPENAI_API_KEY or ANTHROPIC_API_KEY in your .env file.\n"
+                "[ERROR] No LLM provider configured.\n"
+                "By default, Ollama is used (make sure it's running at http://localhost:11434).\n"
+                "Or set OPENAI_API_KEY or ANTHROPIC_API_KEY in your .env file.\n"
                 f"Template: {Path(__file__).parent / '.env.example'}"
             )
             sys.exit(1)
+        if provider == "ollama":
+            print(f"[INFO] Using Ollama (local) — model: {cls.OLLAMA_MODEL} @ {cls.OLLAMA_BASE_URL}")
         cls.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     @classmethod

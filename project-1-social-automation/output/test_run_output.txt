@@ -1,0 +1,24 @@
+[INFO] Using Ollama (local) — model: llama3.2 @ http://localhost:11434/v1
+╭────────────────────────────────────────────────────────────────╮
+│ AI Social Media Content Engine                                 │
+│ Client: Nour Bites   Weeks: 1   Posts: 10   Starts: 2026-03-16 │
+╰────────────────────────────────────────────────────────────────╯
+  Instagram social_proof ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+ Generation Complete — 10 
+          posts           
+┏━━━━━━━━━━━━━━━━┳━━━━━━━┓
+┃ Platform       ┃ Posts ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━┩
+│ Facebook       │     3 │
+│ Instagram      │     5 │
+│ Tiktok_Caption │     2 │
+└────────────────┴───────┘
+
+✓ Generated 10 posts, 0 failed
+✓ API cost: $0.0000  (API calls: 10 | Tokens: 4,865 in / 1,447 out | Cost: 
+$0.0000)
+
+Output files:
+  📄 Full CSV:      output/nour_bites_2026-03-16/content_calendar.csv
+  📤 Buffer import: output/nour_bites_2026-03-16/buffer_import.csv
+  📦 JSON:          output/nour_bites_2026-03-16/posts.json

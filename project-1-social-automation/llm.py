@@ -1,5 +1,5 @@
 """
-LLM abstraction layer — wraps OpenAI and Anthropic with retry logic,
+LLM abstraction layer — wraps OpenAI (and Ollama via OpenAI-compatible API), Anthropic with retry logic,
 token tracking, and cost estimation. Swap providers without touching business logic.
 """
 import logging
@@ -61,6 +61,18 @@ def _make_openai_client():
         raise RuntimeError("openai package not installed. Run: pip install openai")
 
 
+def _make_ollama_client():
+    """Create an OpenAI client pointed at local Ollama instance."""
+    try:
+        from openai import OpenAI
+        return OpenAI(
+            base_url=Config.OLLAMA_BASE_URL,
+            api_key=Config.OLLAMA_API_KEY,
+        )
+    except ImportError:
+        raise RuntimeError("openai package not installed. Run: pip install openai")
+
+
 def _make_anthropic_client():
     try:
         import anthropic
@@ -88,7 +100,29 @@ def chat(
     """
     provider = Config.active_provider()
 
-    if provider == "openai":
+    if provider == "ollama":
+        client = _make_ollama_client()
+        resp = client.chat.completions.create(
+            model=Config.OLLAMA_MODEL,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        in_tok = resp.usage.prompt_tokens if resp.usage else 0
+        out_tok = resp.usage.completion_tokens if resp.usage else 0
+        cost = 0.0  # Local model — no cost
+        result = LLMResponse(
+            content=resp.choices[0].message.content.strip(),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            cost_usd=cost,
+            model=Config.OLLAMA_MODEL,
+        )
+
+    elif provider == "openai":
         client = _make_openai_client()
         resp = client.chat.completions.create(
             model=Config.OPENAI_MODEL,
@@ -132,13 +166,13 @@ def chat(
     else:
         raise RuntimeError("No LLM provider configured.")
 
-    # Guard: fail fast if we're burning too much
+    # Guard: fail fast if we're burning too much (skip for local/free providers)
     usage.add(result)
-    if usage.total_cost_usd > Config.MAX_COST_USD:
+    if provider != "ollama" and usage.total_cost_usd > Config.MAX_COST_USD:
         raise RuntimeError(
             f"Cost guardrail hit: ${usage.total_cost_usd:.4f} exceeds limit of ${Config.MAX_COST_USD:.2f}. "
             "Increase MAX_COST_USD in .env if intentional."
         )
 
-    logger.debug(f"LLM call: {in_tok} in / {out_tok} out / ${cost:.4f}")
+    logger.debug(f"LLM call ({provider}): {in_tok} in / {out_tok} out / ${cost:.4f}")
     return result
