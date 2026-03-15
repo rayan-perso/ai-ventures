@@ -88,7 +88,7 @@ class MemoryStorage(BaseStorage):
         return state
 
     def save_conversation(self, state: ConversationState) -> None:
-        self._conversations[phone := state.phone_number] = state
+        self._conversations[state.phone_number] = state
 
     def delete_conversation(self, phone: str) -> None:
         self._conversations.pop(phone, None)
